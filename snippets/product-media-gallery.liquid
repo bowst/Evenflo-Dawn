@@ -36,9 +36,29 @@
 	elsif section.settings.media_size == 'small'
 	  assign media_width = 0.45
 	endif
+
+	assign missing_variant_images = 0
+	if has_variant
+	  for audit_variant in product.variants
+		if audit_variant.featured_media == null
+		  assign missing_variant_images = missing_variant_images | plus: 1
+		endif
+	  endfor
+	endif
   -%}
-  
+  {%- if missing_variant_images > 0 -%}
+<!-- EVENFLO-AUDIT variant-image-missing
+  Product: {{ product.title | escape }} | handle: {{ product.handle }} | id: {{ product.id }}
+  {{ missing_variant_images }} of {{ product.variants.size }} variants have no variant image (variant.featured_media). The PDP falls back to custom.variant_gallery, but cart, checkout, order emails and shopping feeds show the product image instead.
+  {%- for audit_variant in product.variants -%}
+	{%- if audit_variant.featured_media == null %}
+  - Variant: {{ audit_variant.title | escape }} | id: {{ audit_variant.id }} | sku: {{ audit_variant.sku | escape }} | variant_gallery images: {{ audit_variant.metafields.custom.variant_gallery.value.count | default: 0 }}{% endif -%}
+  {%- endfor %}
+  Fix: Shopify admin > Products > {{ product.title | escape }} > select each variant above > assign an image.
+-->
+  {%- endif %}
   <media-gallery
+	data-missing-variant-images="{{ missing_variant_images }}"
 	id="MediaGallery-{{ section.id }}"
 	role="region"
 	{% if section.settings.enable_sticky_info %}
@@ -121,7 +141,8 @@
 			  lazy_load: false
 			%}
 		  </li>
-		  {% comment %} variant gallery {% endcomment %}
+		{%- endif -%}
+		  {% comment %} Variant gallery renders even when the variant has no featured image assigned. {% endcomment %}
 		  {% if product.selected_or_first_available_variant.metafields.custom.variant_gallery.value %}
 			{%- liquid
 			  assign desktop_columns = 1
@@ -163,7 +184,6 @@
 			  </li>
 			{% endfor %}
 		  {% endif %}
-		{%- endif -%}
 	  </ul>
 	  <div class="slider-buttons quick-add-hidden{% if hide_mobile_slider %} small-hide{% endif %}">
 		<button

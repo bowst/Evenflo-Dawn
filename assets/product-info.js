@@ -240,15 +240,18 @@ if (!customElements.get('product-info')) {
       }
 
       updateMedia(html, variantFeaturedMediaId) {
+        // Variant galleries are swapped whole, so a variant with no featured image still gets its own gallery.
+        if (this.querySelector('media-gallery').getAttribute('has_variant') === 'true') {
+          const mediaGallerySource = this.querySelector('media-gallery');
+          const mediaGalleryDestination = html.querySelector(`media-gallery`);
+          if (mediaGallerySource && mediaGalleryDestination) {
+            mediaGallerySource.outerHTML = mediaGalleryDestination.outerHTML;
+          }
+          return;
+        }
+
         if (!variantFeaturedMediaId) return;
 
-        if (this.querySelector('media-gallery').getAttribute('has_variant') === 'true') {
-        const mediaGallerySource = this.querySelector('media-gallery');
-        const mediaGalleryDestination = html.querySelector(`media-gallery`);
-        mediaGallerySource.outerHTML = mediaGalleryDestination.outerHTML;
-        return;
-}
-    
         const mediaGallerySource = this.querySelector('media-gallery ul');
         const mediaGalleryDestination = html.querySelector(`media-gallery ul`);
 
