@@ -122,13 +122,15 @@
     {%- comment -%}
       TEMPORARY (local only): Globo auto-replace needs themeInfo.theme_store_id.
       Development themes expose theme_store_id: null, so Globo marks the menu
-      "replaced" without injecting. Fake Dawn themeInfo, using the same menu
-      selectors as the published theme, so local matches live. Remove before shipping.
+      "replaced" without injecting. Intercept the app's config assignment and
+      fill in Dawn themeInfo. Do not create GloboMenuConfig first — the app
+      uses `GloboMenuConfig = GloboMenuConfig || { is_app_embedded, ... }`,
+      and an early empty object skips that, so hover never initializes.
+      Remove before shipping.
     {%- endcomment -%}
     {%- if theme.role == 'development' -%}
       <script>
         (function () {
-          window.GloboMenuConfig = window.GloboMenuConfig || {};
           var dawnThemeInfo = {
             theme_store_id: 887,
             theme_name: 'Dawn',
@@ -146,17 +148,39 @@
               ],
             },
           };
-          var info = dawnThemeInfo;
-          Object.defineProperty(window.GloboMenuConfig, 'themeInfo', {
+
+          function patch(config) {
+            if (!config || typeof config !== 'object') return config;
+            var info = config.themeInfo && config.themeInfo !== false ? config.themeInfo : dawnThemeInfo;
+            try {
+              Object.defineProperty(config, 'themeInfo', {
+                configurable: true,
+                enumerable: true,
+                get: function () {
+                  return info;
+                },
+                set: function (value) {
+                  info = value && value !== false ? value : dawnThemeInfo;
+                },
+              });
+            } catch (e) {
+              config.themeInfo = info;
+            }
+            return config;
+          }
+
+          var current = window.GloboMenuConfig;
+          Object.defineProperty(window, 'GloboMenuConfig', {
             configurable: true,
             enumerable: true,
             get: function () {
-              return info;
+              return current;
             },
             set: function (value) {
-              info = value && value !== false ? value : dawnThemeInfo;
+              current = patch(value);
             },
           });
+          if (current) patch(current);
         })();
       </script>
     {%- endif -%}
