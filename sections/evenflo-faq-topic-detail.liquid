@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(queryString);
 
   if (urlParams.has('tid')) {
-    const topicID = urlParams.get('tid');
+    topicID = urlParams.get('tid'); // set the shared global so Load More / dropdowns keep the topic filter
     fetchTopicDetail(topicID);
   } else {
     redirectIfNoData([]);
