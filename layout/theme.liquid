@@ -98,7 +98,8 @@
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
     <!-- Conditionally include JavaScript file on specific JSON template pages -->
-    {% if template.name contains 'evenflo-faq' or template.name contains 'evenflo-collection' %}
+    {%- comment -%} template.name is just "page"; the custom template name (e.g. "evenflo-faq") is in template.suffix {%- endcomment -%}
+    {% if template.suffix contains 'evenflo-faq' or template.suffix contains 'evenflo-collection' %}
       <script src="{{ 'evenflo-faq-common-script.js' | asset_url }}" defer></script>
       {{ 'section-evenflo-faq-hero.css' | asset_url | stylesheet_tag }}
     {% endif %}

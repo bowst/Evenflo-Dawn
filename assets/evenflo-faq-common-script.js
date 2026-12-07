@@ -40,7 +40,7 @@ function fetchFAQsByFilters({
 
   fetch(
     evenFloFAQURL +
-      `faqs/getFilteredFaqs?filter=${filter}&page=${page}&category_id=${categoryID}&
+      `faqs/getFilteredFaqs?filter=${encodeURIComponent(filter)}&page=${page}&category_id=${categoryID}&
 			topics_id=${topicsID}&product_id=${productID}&collection_id=${collectionID}&popular=${popular}`
   )
     .then((response) => response.json())
@@ -69,7 +69,7 @@ function fetchFAQsByFilters({
           tagsHtml
         );
 
-        container.appendChild(popularCard);
+        appendFaqCardOnce(container, popularCard, product?.id);
       });
 
       if (loadMoreBtn && showLoadMore) {
@@ -214,6 +214,16 @@ function debouncedSearch(event) {
   debounceTimeout = setTimeout(() => {
     handleDropDownChange(event);
   }, 500);
+}
+
+// shortcut: the CMS API returns an FAQ once per linked product, so the same FAQ can arrive several times;
+// we show it once here. Remove when the API returns distinct FAQs.
+function appendFaqCardOnce(container, card, faqId) {
+  if (faqId != null) {
+    if (container.querySelector(`[data-faq-id="${faqId}"]`)) return;
+    card.dataset.faqId = faqId;
+  }
+  container.appendChild(card);
 }
 
 function createPopularCardDivElement(className = 'popular-card') {
@@ -498,11 +508,13 @@ function getProductsByCategory(category_id, category_name = '', fromCategoryDeta
       // Hide the loader
       if (loader) {
         hideLoader(loader);
-        if (document.querySelectorAll('.product-category-slider-wrapper .tab-card').length > 4) {
-          document.querySelector('.product-category-slider-wrapper').classList.remove('product-slider-wrapper-hide');
+        // The slider only exists on the category detail page, not on the FAQ portal page.
+        const sliderWrapper = document.querySelector('.product-category-slider-wrapper');
+        if (sliderWrapper && document.querySelectorAll('.product-category-slider-wrapper .tab-card').length > 4) {
+          sliderWrapper.classList.remove('product-slider-wrapper-hide');
           customSlider();
-        } else {
-          document.querySelector('.product-category-slider-wrapper').classList.add('product-slider-wrapper-hide');
+        } else if (sliderWrapper) {
+          sliderWrapper.classList.add('product-slider-wrapper-hide');
         }
       }
     });

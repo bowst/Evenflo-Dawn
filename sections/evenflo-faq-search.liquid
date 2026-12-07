@@ -120,7 +120,7 @@ function fetchFAQsData(searchTerm = "", product_id = "", topics_id = "", page = 
                 tagsHtml
                 );
 
-                container.appendChild(searchCard);
+                appendFaqCardOnce(container, searchCard, product?.id);
             });
               
 

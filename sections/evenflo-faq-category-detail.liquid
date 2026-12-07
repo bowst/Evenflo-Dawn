@@ -158,7 +158,7 @@
           tagsHtml
         );
 
-        container.appendChild(popularCard);
+        appendFaqCardOnce(container, popularCard, product?.id);
         });
       })
       .catch((error) => {
