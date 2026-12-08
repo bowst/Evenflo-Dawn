@@ -123,8 +123,11 @@
     {%- comment -%}
       TEMPORARY (local only): Globo auto-replace needs themeInfo.theme_store_id.
       Development themes expose theme_store_id: null, so Globo marks the menu
-      "replaced" without injecting. Fake Dawn themeInfo, using the same menu
-      selectors as the published theme, so local matches live. Remove before shipping.
+      "replaced" without injecting. Intercept the app's config assignment and
+      fill in Dawn themeInfo. Do not create GloboMenuConfig first — the app
+      uses `GloboMenuConfig = GloboMenuConfig || { is_app_embedded, ... }`,
+      and an early empty object skips that, so hover never initializes.
+      Remove before shipping.
     {%- endcomment -%}
     {%- if theme.role == 'development' -%}
       <script>
@@ -146,35 +149,39 @@
               ],
             },
           };
-          var info = dawnThemeInfo;
-          function addThemeInfo(config) {
-            Object.defineProperty(config, 'themeInfo', {
-              configurable: true,
-              enumerable: true,
-              get: function () {
-                return info;
-              },
-              set: function (value) {
-                info = value && value !== false ? value : dawnThemeInfo;
-              },
-            });
+
+          function patch(config) {
+            if (!config || typeof config !== 'object') return config;
+            var info = config.themeInfo && config.themeInfo !== false ? config.themeInfo : dawnThemeInfo;
+            try {
+              Object.defineProperty(config, 'themeInfo', {
+                configurable: true,
+                enumerable: true,
+                get: function () {
+                  return info;
+                },
+                set: function (value) {
+                  info = value && value !== false ? value : dawnThemeInfo;
+                },
+              });
+            } catch (e) {
+              config.themeInfo = info;
+            }
+            return config;
           }
-          // The Globo app embed only writes its settings (shop, domain, is_app_embedded...) when
-          // window.GloboMenuConfig does not exist yet, so do not create it here. Wait for the
-          // embed to assign it, then add themeInfo to the object it made.
-          var config = window.GloboMenuConfig;
-          if (config) addThemeInfo(config);
+
+          var current = window.GloboMenuConfig;
           Object.defineProperty(window, 'GloboMenuConfig', {
             configurable: true,
             enumerable: true,
             get: function () {
-              return config;
+              return current;
             },
             set: function (value) {
-              config = value;
-              if (value && typeof value === 'object') addThemeInfo(value);
+              current = patch(value);
             },
           });
+          if (current) patch(current);
         })();
       </script>
     {%- endif -%}
