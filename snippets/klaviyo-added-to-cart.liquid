@@ -1,0 +1,45 @@
+{% comment %}
+  Klaviyo custom "Added to Cart" metric, which triggers Tinuiti's Added to Cart flow.
+
+  This used to live in a Custom Liquid section on individual product templates.
+  The only enabled copy was on product.all-in-one-car-seat.json, which was deleted
+  on 2026-08-26, and the metric stopped. It is rendered from layout/theme.liquid
+  on every product page now, so template changes cannot remove it.
+
+  The payload keeps the old shape: the Klaviyo `item` object (Name, ProductID,
+  Categories, ImageURL, URL, Brand, Price, CompareAtPrice) merged with cart totals.
+  `item` comes from the Klaviyo app embed's viewed_product script.
+
+  It fires on the theme's cart-update event, so it only fires once the add
+  succeeds (the old version fired on button click, even if the add failed).
+{% endcomment %}
+<script>
+  // pubsub.js and constants.js load with defer, so wait for DOMContentLoaded.
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof subscribe !== 'function' || typeof PUB_SUB_EVENTS === 'undefined') return;
+
+    subscribe(PUB_SUB_EVENTS.cartUpdate, function (event) {
+      if (!event || event.source !== 'product-form') return;
+
+      fetch(window.Shopify.routes.root + 'cart.js')
+        .then(function (res) {
+          return res.json();
+        })
+        .then(function (cart) {
+          var payload = Object.assign({}, window.item || {}, {
+            total_price: cart.total_price / 100,
+            $value: cart.total_price / 100,
+            total_discount: cart.total_discount,
+            original_total_price: cart.original_total_price / 100,
+            items: cart.items,
+            AddedVariantID: event.productVariantId,
+          });
+          window._learnq = window._learnq || [];
+          window._learnq.push(['track', 'Added to Cart', payload]);
+        })
+        .catch(function (error) {
+          console.error('Klaviyo Added to Cart tracking failed:', error);
+        });
+    });
+  });
+</script>

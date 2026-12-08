@@ -129,7 +129,6 @@
     {%- if theme.role == 'development' -%}
       <script>
         (function () {
-          window.GloboMenuConfig = window.GloboMenuConfig || {};
           var dawnThemeInfo = {
             theme_store_id: 887,
             theme_name: 'Dawn',
@@ -148,14 +147,32 @@
             },
           };
           var info = dawnThemeInfo;
-          Object.defineProperty(window.GloboMenuConfig, 'themeInfo', {
+          function addThemeInfo(config) {
+            Object.defineProperty(config, 'themeInfo', {
+              configurable: true,
+              enumerable: true,
+              get: function () {
+                return info;
+              },
+              set: function (value) {
+                info = value && value !== false ? value : dawnThemeInfo;
+              },
+            });
+          }
+          // The Globo app embed only writes its settings (shop, domain, is_app_embedded...) when
+          // window.GloboMenuConfig does not exist yet, so do not create it here. Wait for the
+          // embed to assign it, then add themeInfo to the object it made.
+          var config = window.GloboMenuConfig;
+          if (config) addThemeInfo(config);
+          Object.defineProperty(window, 'GloboMenuConfig', {
             configurable: true,
             enumerable: true,
             get: function () {
-              return info;
+              return config;
             },
             set: function (value) {
-              info = value && value !== false ? value : dawnThemeInfo;
+              config = value;
+              if (value && typeof value === 'object') addThemeInfo(value);
             },
           });
         })();
@@ -502,5 +519,8 @@
       </script>
     {% endcomment %}
     {%- render 'ecom_footer' -%}
+    {%- if template.name == 'product' -%}
+      {%- render 'klaviyo-added-to-cart' -%}
+    {%- endif -%}
   </body>
 </html>
